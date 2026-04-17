@@ -1,0 +1,22 @@
+{
+	"name": "kobo-note-sync",
+	"version": "1.0.0",
+	"description": "Import Kobo highlights and annotations into Obsidian notes",
+	"main": "main.js",
+	"scripts": {
+		"build": "esbuild src/main.ts --bundle --outfile=dist/main.js --external:obsidian --external:electron --format=cjs --platform=node --target=es2020 && npm run copy-assets",
+		"dev": "esbuild src/main.ts --bundle --outfile=dist/main.js --external:obsidian --external:electron --format=cjs --platform=node --target=es2020 --watch",
+		"copy-assets": "cp manifest.json node_modules/sql.js/dist/sql-wasm.wasm dist/",
+		"deploy": "npm run build && cp dist/main.js dist/manifest.json dist/sql-wasm.wasm \"$OBSIDIAN_PLUGINS/kobo-note-sync/\""
+	},
+	"devDependencies": {
+		"@types/node": "^20.0.0",
+		"esbuild": "^0.20.0",
+		"obsidian": "^1.5.0",
+		"typescript": "^5.4.0"
+	},
+	"dependencies": {
+		"eta": "^4.5.1",
+		"sql.js": "^1.14.1"
+	}
+}

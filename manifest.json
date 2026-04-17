@@ -1,0 +1,9 @@
+{
+	"id": "kobo-note-sync",
+	"name": "Kobo Note Sync",
+	"version": "1.0.0",
+	"minAppVersion": "1.0.0",
+	"description": "Import highlights and annotations from Kobo e-reader into Obsidian notes.",
+	"author": "kenkyou",
+	"isDesktopOnly": true
+}

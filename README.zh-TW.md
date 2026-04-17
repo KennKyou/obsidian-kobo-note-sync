@@ -1,0 +1,129 @@
+# Kobo Note Sync
+
+[English](README.md)
+
+一款 Obsidian 插件，將 Kobo 電子書的畫線與筆記匯入 Obsidian。
+
+## 功能
+
+- 從 Kobo Desktop App 的 SQLite 資料庫匯入畫線與筆記
+- 使用 [Eta.js](https://eta.js.org/) 語法自訂筆記與畫線模板
+- 僅新增同步 — 即使在 Kobo 上刪除畫線，Obsidian 中的紀錄仍會保留
+- 豐富的 metadata 支援（23 個書籍變數 + 5 個畫線變數）
+- 跨平台：macOS 與 Windows
+- 多語系：英文與繁體中文（自動跟隨 Obsidian 語言設定）
+
+## 運作原理
+
+```
+Kobo 閱讀器 / App → Kobo 雲端 → Kobo Desktop App → Kobo.sqlite → 本插件 → Obsidian 筆記
+```
+
+插件會讀取 Kobo Desktop App 建立的本機 `Kobo.sqlite` 資料庫，將畫線生成為 Markdown 筆記。
+
+## 安裝
+
+### 手動安裝
+
+1. 從 [最新版本](https://github.com/KennKyou/obsidian-kobo-note-sync/releases) 下載 `main.js`、`manifest.json` 和 `sql-wasm.wasm`
+2. 在 Vault 的 `.obsidian/plugins/` 目錄下建立 `kobo-note-sync` 資料夾
+3. 將下載的檔案複製到該資料夾
+4. 重新啟動 Obsidian，在 設定 → 社群插件 中啟用
+
+### 前置需求
+
+- 安裝 [Kobo Desktop App](https://www.kobo.com/desktop) 並登入你的 Kobo 帳號
+- 在 Kobo Desktop App 中同步書庫，確保 `Kobo.sqlite` 為最新狀態
+
+## 使用方式
+
+1. 開啟命令面板（`Cmd/Ctrl + P`）執行 **Kobo Note Sync**
+2. 或點擊左側工具列的書本圖示
+
+畫線會以 Markdown 檔案儲存在設定的輸出資料夾中（預設：`Kobo Note Sync/`）。
+
+## 設定
+
+| 設定項目 | 說明 |
+|---------|------|
+| **Kobo 資料庫路徑** | `Kobo.sqlite` 的路徑，會根據作業系統自動偵測 |
+| **輸出資料夾** | Vault 中儲存畫線筆記的資料夾 |
+| **筆記模板** | 每本書的 Eta.js 模板 |
+| **畫線模板** | 每條畫線的 Eta.js 模板 |
+
+### 預設資料庫路徑
+
+| 作業系統 | 路徑 |
+|---------|------|
+| macOS | `~/Library/Application Support/Kobo/Kobo Desktop Edition/Kobo.sqlite` |
+| Windows | `%LOCALAPPDATA%\Kobo\Kobo Desktop Edition\Kobo.sqlite` |
+
+## 模板
+
+模板使用 [Eta.js](https://eta.js.org/) 語法：`<%= it.variableName %>` 輸出變數，`<% if (it.condition) { %>` 做條件判斷。
+
+### 筆記模板變數
+
+| 變數 | 說明 |
+|------|------|
+| `it.bookTitle` | 書名 |
+| `it.bookAuthor` | 作者 |
+| `it.publisher` | 出版社 |
+| `it.isbn` | ISBN |
+| `it.series` | 系列名稱 |
+| `it.seriesNumber` | 系列編號 |
+| `it.subtitle` | 副標題 |
+| `it.language` | 語言 |
+| `it.description` | 書籍簡介（已去除 HTML 標籤） |
+| `it.progress` | 閱讀進度 % |
+| `it.status` | 閱讀狀態（`unread` / `reading` / `finished`） |
+| `it.numPages` | 頁數 |
+| `it.wordCount` | 字數 |
+| `it.averageRating` | Kobo 平均評分 |
+| `it.ratingCount` | 評分數量 |
+| `it.timeSpentReading` | 閱讀花費時間（秒） |
+| `it.timesStartedReading` | 開始閱讀次數 |
+| `it.dateAdded` | 加入書庫日期 |
+| `it.dateCreated` | 書籍建立日期 |
+| `it.lastRead` | 最後閱讀日期 |
+| `it.lastFinished` | 完成閱讀日期 |
+| `it.highlightCount` | 畫線數量 |
+| `it.highlights` | 渲染後的畫線內容 |
+
+### 畫線模板變數
+
+| 變數 | 說明 |
+|------|------|
+| `it.highlightText` | 畫線原文 |
+| `it.annotation` | 你的筆記備註 |
+| `it.dateCreated` | 畫線日期 |
+| `it.chapter` | 章節名稱 |
+| `it.chapterProgress` | 章節內進度（0-1） |
+
+### 模板範例
+
+**筆記模板：**
+
+```
+---
+title: "<%= it.bookTitle %>"
+author: "<%= it.bookAuthor %>"
+publisher: "<%= it.publisher %>"
+last_read: <%= it.lastRead %>
+highlight_count: <%= it.highlightCount %>
+source: Kobo
+---
+<%= it.highlights %>
+```
+
+**畫線模板：**
+
+```
+*<%= it.dateCreated %>*<% if (it.chapter) { %> | <%= it.chapter %><% } %>
+
+> <%= it.highlightText %>
+<% if (it.annotation) { %>
+**Note:** <%= it.annotation %>
+<% } %>
+---
+```
