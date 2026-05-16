@@ -25,7 +25,7 @@ Kobo 閱讀器 / App → Kobo 雲端 → Kobo Desktop App → Kobo.sqlite → �
 
 ### 手動安裝
 
-1. 從 [最新版本](https://github.com/KennKyou/obsidian-kobo-note-sync/releases) 下載 `main.js`、`manifest.json` 和 `sql-wasm.wasm`
+1. 從 [最新版本](https://github.com/KennKyou/obsidian-kobo-note-sync/releases) 下載 `main.js` 和 `manifest.json`
 2. 在 Vault 的 `.obsidian/plugins/` 目錄下建立 `kobo-note-sync` 資料夾
 3. 將下載的檔案複製到該資料夾
 4. 重新啟動 Obsidian，在 設定 → 社群插件 中啟用
@@ -41,6 +41,14 @@ Kobo 閱讀器 / App → Kobo 雲端 → Kobo Desktop App → Kobo.sqlite → �
 2. 或點擊左側工具列的書本圖示
 
 畫線會以 Markdown 檔案儲存在設定的輸出資料夾中（預設：`Kobo Note Sync/`）。
+
+## 隱私
+
+本插件會讀取你在設定中指定的本機 Kobo SQLite 資料庫，並在你的 Obsidian Vault 中建立或更新筆記。插件不會將你的閱讀資料傳送到任何外部伺服器。
+
+## 第三方授權聲明
+
+本插件包含 `sql.js`，其授權條款為 MIT License。詳見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 設定
 

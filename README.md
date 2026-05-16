@@ -1,6 +1,6 @@
 # Kobo Note Sync
 
-[繁體中文](README.zh-TW.md)
+[繁體中文](https://github.com/KennKyou/obsidian-kobo-note-sync/blob/main/README.zh-TW.md)
 
 An Obsidian plugin that imports highlights and annotations from your Kobo e-reader into Obsidian notes.
 
@@ -25,7 +25,7 @@ The plugin reads the local `Kobo.sqlite` database created by the Kobo Desktop Ap
 
 ### Manual Installation
 
-1. Download `main.js`, `manifest.json`, and `sql-wasm.wasm` from the [latest release](https://github.com/KennKyou/obsidian-kobo-note-sync/releases)
+1. Download `main.js` and `manifest.json` from the [latest release](https://github.com/KennKyou/obsidian-kobo-note-sync/releases)
 2. Create a folder `kobo-note-sync` in your vault's `.obsidian/plugins/` directory
 3. Copy the downloaded files into that folder
 4. Restart Obsidian and enable the plugin in Settings → Community Plugins
@@ -41,6 +41,14 @@ The plugin reads the local `Kobo.sqlite` database created by the Kobo Desktop Ap
 2. Or click the book icon in the left sidebar
 
 Highlights will be created as Markdown files in the configured output folder (default: `Kobo Note Sync/`).
+
+## Privacy
+
+This plugin reads the local Kobo SQLite database selected in settings and creates or updates notes in your Obsidian vault. It does not send your reading data to any external server.
+
+## Third Party Notices
+
+This plugin includes `sql.js`, which is licensed under the MIT License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Settings
 

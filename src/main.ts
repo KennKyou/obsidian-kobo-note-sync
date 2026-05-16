@@ -1,9 +1,10 @@
-import { App, Notice, Plugin, PluginSettingTab, Setting, normalizePath } from "obsidian";
+import { App, Notice, Plugin, PluginSettingTab, Setting, moment, normalizePath } from "obsidian";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import { Eta } from "eta";
 import initSqlJs from "sql.js";
+import sqlWasmBinary from "sql.js/dist/sql-wasm.wasm";
 
 const eta = new Eta({ autoEscape: false, rmWhitespace: false, autoTrim: [false, false] });
 
@@ -153,9 +154,13 @@ const locales: Record<string, LocaleStrings> = {
 	},
 };
 
+function getLocaleKey(): keyof typeof locales {
+	const lang = moment.locale().toLowerCase();
+	return lang.startsWith("zh") ? "zh-TW" : "en";
+}
+
 function getLocale(): LocaleStrings {
-	const lang = window.localStorage.getItem("language") || "en";
-	return locales[lang] || locales["en"];
+	return locales[getLocaleKey()];
 }
 
 // ---------------------------------------------------------------------------
@@ -237,7 +242,7 @@ function numVal(v: unknown, fallback = 0): number {
 	return isNaN(n) ? fallback : n;
 }
 
-async function readKoboDb(dbPath: string, pluginDir: string): Promise<BookData[]> {
+async function readKoboDb(dbPath: string): Promise<BookData[]> {
 	const resolvedPath = expandHome(dbPath);
 
 	if (!fs.existsSync(resolvedPath)) {
@@ -249,9 +254,7 @@ async function readKoboDb(dbPath: string, pluginDir: string): Promise<BookData[]
 	const tmpPath = path.join(tmpDir, `kobo-highlighter-${Date.now()}.sqlite`);
 	fs.copyFileSync(resolvedPath, tmpPath);
 
-	const wasmPath = path.join(pluginDir, "sql-wasm.wasm");
-	const wasmBinary = fs.readFileSync(wasmPath);
-	const SQL = await initSqlJs({ wasmBinary });
+	const SQL = await initSqlJs({ wasmBinary: sqlWasmBinary });
 	const buffer = fs.readFileSync(tmpPath);
 	const db = new SQL.Database(buffer);
 
@@ -416,9 +419,7 @@ export default class KoboHighlighterPlugin extends Plugin {
 		try {
 			new Notice(t.syncing);
 
-			const pluginDir = (this.app.vault.adapter as any).getBasePath()
-				+ path.sep + this.manifest.dir;
-			const books = await readKoboDb(this.settings.dbPath, pluginDir);
+			const books = await readKoboDb(this.settings.dbPath);
 			if (books.length === 0) {
 				new Notice(t.noHighlights);
 				return;
@@ -511,7 +512,7 @@ class KoboHighlighterSettingTab extends PluginSettingTab {
 	display(): void {
 		const { containerEl } = this;
 		const t = getLocale();
-		const isZh = (window.localStorage.getItem("language") || "").startsWith("zh");
+		const isZh = getLocaleKey() === "zh-TW";
 		containerEl.empty();
 
 		containerEl.createEl("h2", { text: t.settingsTitle });
