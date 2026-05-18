@@ -6,7 +6,7 @@
 
 ## 功能
 
-- 從 Kobo Desktop App 的 SQLite 資料庫匯入畫線與筆記
+- 從 Kobo Desktop App 的 SQLite 資料庫，或自訂 Kobo SQLite 檔案匯入畫線與筆記
 - 使用 [Eta.js](https://eta.js.org/) 語法自訂筆記與畫線模板
 - 僅新增同步 — 即使在 Kobo 上刪除畫線，Obsidian 中的紀錄仍會保留
 - 豐富的 metadata 支援（23 個書籍變數 + 5 個畫線變數）
@@ -17,9 +17,10 @@
 
 ```
 Kobo 閱讀器 / App → Kobo 雲端 → Kobo Desktop App → Kobo.sqlite → 本插件 → Obsidian 筆記
+Kobo 閱讀器 → 複製出的 KoboReader.sqlite → 本插件 → Obsidian 筆記
 ```
 
-插件會讀取 Kobo Desktop App 建立的本機 `Kobo.sqlite` 資料庫，將畫線生成為 Markdown 筆記。
+插件可以讀取 Kobo Desktop App 建立的本機 `Kobo.sqlite`，也可以讀取你自行複製到指定路徑的 Kobo SQLite 資料庫檔案，並將畫線生成為 Markdown 筆記。
 
 ## 安裝
 
@@ -32,13 +33,15 @@ Kobo 閱讀器 / App → Kobo 雲端 → Kobo Desktop App → Kobo.sqlite → �
 
 ### 前置需求
 
-- 安裝 [Kobo Desktop App](https://www.kobo.com/desktop) 並登入你的 Kobo 帳號
-- 在 Kobo Desktop App 中同步書庫，確保 `Kobo.sqlite` 為最新狀態
+- 使用 Desktop App 同步：安裝 [Kobo Desktop App](https://www.kobo.com/desktop) 並登入你的 Kobo 帳號
+- 使用自訂 SQLite 同步：從閱讀器複製 Kobo SQLite 資料庫檔案，例如 `.kobo/KoboReader.sqlite`，到一個固定的本機路徑
 
 ## 使用方式
 
-1. 開啟命令面板（`Cmd/Ctrl + P`）執行 **Kobo Note Sync**
-2. 或點擊左側工具列的書本圖示
+1. 在插件設定中選擇同步來源：**Kobo Desktop App** 或 **自訂 SQLite 檔案**
+2. 確認該來源的資料庫路徑
+3. 開啟命令面板（`Cmd/Ctrl + P`）執行 **Kobo Note Sync**
+4. 或點擊左側工具列的書本圖示
 
 畫線會以 Markdown 檔案儲存在設定的輸出資料夾中（預設：`Kobo Note Sync/`）。
 
@@ -54,7 +57,9 @@ Kobo 閱讀器 / App → Kobo 雲端 → Kobo Desktop App → Kobo.sqlite → �
 
 | 設定項目 | 說明 |
 |---------|------|
-| **Kobo 資料庫路徑** | `Kobo.sqlite` 的路徑，會根據作業系統自動偵測 |
+| **同步來源** | 選擇 Kobo Desktop App 或自訂 SQLite 檔案 |
+| **Kobo Desktop 資料庫路徑** | `Kobo.sqlite` 的路徑，會根據作業系統自動偵測 |
+| **自訂資料庫檔案路徑** | 自行複製出的 Kobo SQLite 資料庫，例如 `.kobo/KoboReader.sqlite` |
 | **輸出資料夾** | Vault 中儲存畫線筆記的資料夾 |
 | **筆記模板** | 每本書的 Eta.js 模板 |
 | **畫線模板** | 每條畫線的 Eta.js 模板 |

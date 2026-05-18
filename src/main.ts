@@ -53,8 +53,12 @@ interface BookData {
 // Settings
 // ---------------------------------------------------------------------------
 
+type KoboSyncSource = "desktop" | "custom";
+
 interface KoboHighlighterSettings {
-	dbPath: string;
+	syncSource: KoboSyncSource;
+	desktopDbPath: string;
+	customDbPath: string;
 	outputFolder: string;
 	noteTemplate: string;
 	highlightTemplate: string;
@@ -89,7 +93,9 @@ function getDefaultDbPath(): string {
 }
 
 const DEFAULT_SETTINGS: KoboHighlighterSettings = {
-	dbPath: getDefaultDbPath(),
+	syncSource: "desktop",
+	desktopDbPath: getDefaultDbPath(),
+	customDbPath: "",
 	outputFolder: "Kobo Note Sync",
 	noteTemplate: DEFAULT_NOTE_TEMPLATE,
 	highlightTemplate: DEFAULT_HIGHLIGHT_TEMPLATE,
@@ -101,8 +107,14 @@ const DEFAULT_SETTINGS: KoboHighlighterSettings = {
 
 type LocaleStrings = {
 	settingsTitle: string;
-	dbPath: string;
-	dbPathDesc: string;
+	syncSource: string;
+	syncSourceDesc: string;
+	desktopSource: string;
+	customSource: string;
+	desktopDbPath: string;
+	desktopDbPathDesc: string;
+	customDbPath: string;
+	customDbPathDesc: string;
 	outputFolder: string;
 	outputFolderDesc: string;
 	noteTemplate: string;
@@ -120,8 +132,14 @@ type LocaleStrings = {
 const locales: Record<string, LocaleStrings> = {
 	en: {
 		settingsTitle: "Kobo Note Sync Settings",
-		dbPath: "Kobo database path",
-		dbPathDesc: "Path to Kobo.sqlite (supports ~ for home directory)",
+		syncSource: "Sync source",
+		syncSourceDesc: "Choose whether to read from Kobo Desktop App or a SQLite database file you copied yourself.",
+		desktopSource: "Kobo Desktop App",
+		customSource: "Custom SQLite file",
+		desktopDbPath: "Kobo Desktop database path",
+		desktopDbPathDesc: "Path to Kobo.sqlite from Kobo Desktop App (supports ~ for home directory)",
+		customDbPath: "Custom database file path",
+		customDbPathDesc: "Path to a copied Kobo SQLite database, such as .kobo/KoboReader.sqlite from your device",
 		outputFolder: "Output folder",
 		outputFolderDesc: "Folder in your vault to save highlight notes",
 		noteTemplate: "Note template",
@@ -137,8 +155,14 @@ const locales: Record<string, LocaleStrings> = {
 	},
 	"zh-TW": {
 		settingsTitle: "Kobo Note Sync 設定",
-		dbPath: "Kobo 資料庫路徑",
-		dbPathDesc: "Kobo.sqlite 的路徑（支援 ~ 代表家目錄）",
+		syncSource: "同步來源",
+		syncSourceDesc: "選擇要讀取 Kobo Desktop App，或是你自行複製出來的 SQLite 資料庫檔案。",
+		desktopSource: "Kobo Desktop App",
+		customSource: "自訂 SQLite 檔案",
+		desktopDbPath: "Kobo Desktop 資料庫路徑",
+		desktopDbPathDesc: "Kobo Desktop App 的 Kobo.sqlite 路徑（支援 ~ 代表家目錄）",
+		customDbPath: "自訂資料庫檔案路徑",
+		customDbPathDesc: "自行複製出的 Kobo SQLite 資料庫，例如閱讀器中的 .kobo/KoboReader.sqlite",
 		outputFolder: "輸出資料夾",
 		outputFolderDesc: "在 Vault 中儲存畫線筆記的資料夾",
 		noteTemplate: "筆記模板",
@@ -242,7 +266,15 @@ function numVal(v: unknown, fallback = 0): number {
 	return isNaN(n) ? fallback : n;
 }
 
+function getActiveDbPath(settings: KoboHighlighterSettings): string {
+	return settings.syncSource === "custom" ? settings.customDbPath : settings.desktopDbPath;
+}
+
 async function readKoboDb(dbPath: string): Promise<BookData[]> {
+	if (!dbPath.trim()) {
+		throw new Error("Database path is empty.");
+	}
+
 	const resolvedPath = expandHome(dbPath);
 
 	if (!fs.existsSync(resolvedPath)) {
@@ -407,7 +439,16 @@ export default class KoboHighlighterPlugin extends Plugin {
 	}
 
 	async loadSettings() {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const loaded = await this.loadData();
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
+
+		if (loaded?.dbPath && !loaded.desktopDbPath) {
+			this.settings.desktopDbPath = loaded.dbPath;
+		}
+
+		if (this.settings.syncSource !== "desktop" && this.settings.syncSource !== "custom") {
+			this.settings.syncSource = "desktop";
+		}
 	}
 
 	async saveSettings() {
@@ -419,7 +460,7 @@ export default class KoboHighlighterPlugin extends Plugin {
 		try {
 			new Notice(t.syncing);
 
-			const books = await readKoboDb(this.settings.dbPath);
+			const books = await readKoboDb(getActiveDbPath(this.settings));
 			if (books.length === 0) {
 				new Notice(t.noHighlights);
 				return;
@@ -517,19 +558,51 @@ class KoboHighlighterSettingTab extends PluginSettingTab {
 
 		containerEl.createEl("h2", { text: t.settingsTitle });
 
-		// Database path
+		// Sync source
 		new Setting(containerEl)
-			.setName(t.dbPath)
-			.setDesc(t.dbPathDesc)
-			.addText((text) =>
-				text
-					.setPlaceholder(DEFAULT_SETTINGS.dbPath)
-					.setValue(this.plugin.settings.dbPath)
+			.setName(t.syncSource)
+			.setDesc(t.syncSourceDesc)
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOption("desktop", t.desktopSource)
+					.addOption("custom", t.customSource)
+					.setValue(this.plugin.settings.syncSource)
 					.onChange(async (value) => {
-						this.plugin.settings.dbPath = value;
+						this.plugin.settings.syncSource = value as KoboSyncSource;
 						await this.plugin.saveSettings();
+						this.display();
 					})
 			);
+
+		if (this.plugin.settings.syncSource === "desktop") {
+			new Setting(containerEl)
+				.setName(t.desktopDbPath)
+				.setDesc(t.desktopDbPathDesc)
+				.addText((text) =>
+					text
+						.setPlaceholder(DEFAULT_SETTINGS.desktopDbPath)
+						.setValue(this.plugin.settings.desktopDbPath)
+						.onChange(async (value) => {
+							this.plugin.settings.desktopDbPath = value;
+							await this.plugin.saveSettings();
+						})
+				);
+		}
+
+		if (this.plugin.settings.syncSource === "custom") {
+			new Setting(containerEl)
+				.setName(t.customDbPath)
+				.setDesc(t.customDbPathDesc)
+				.addText((text) =>
+					text
+						.setPlaceholder("/path/to/KoboReader.sqlite")
+						.setValue(this.plugin.settings.customDbPath)
+						.onChange(async (value) => {
+							this.plugin.settings.customDbPath = value;
+							await this.plugin.saveSettings();
+						})
+				);
+		}
 
 		// Output folder
 		new Setting(containerEl)

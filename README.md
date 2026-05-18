@@ -6,7 +6,7 @@ An Obsidian plugin that imports highlights and annotations from your Kobo e-read
 
 ## Features
 
-- Import highlights and annotations from Kobo Desktop App's SQLite database
+- Import highlights and annotations from Kobo Desktop App's SQLite database or a custom Kobo SQLite file
 - Customizable note and highlight templates using [Eta.js](https://eta.js.org/) syntax
 - Append-only sync — existing highlights in Obsidian are preserved even if deleted on Kobo
 - Rich metadata support (23 book variables + 5 highlight variables)
@@ -17,9 +17,10 @@ An Obsidian plugin that imports highlights and annotations from your Kobo e-read
 
 ```
 Kobo Device / App → Kobo Cloud → Kobo Desktop App → Kobo.sqlite → This Plugin → Obsidian Notes
+Kobo Device → copied KoboReader.sqlite → This Plugin → Obsidian Notes
 ```
 
-The plugin reads the local `Kobo.sqlite` database created by the Kobo Desktop App and generates Markdown notes in your vault.
+The plugin can read the local `Kobo.sqlite` database created by the Kobo Desktop App, or a Kobo SQLite database file you copied to a path of your choice, and generates Markdown notes in your vault.
 
 ## Installation
 
@@ -32,13 +33,15 @@ The plugin reads the local `Kobo.sqlite` database created by the Kobo Desktop Ap
 
 ### Prerequisites
 
-- [Kobo Desktop App](https://www.kobo.com/desktop) installed and signed in with your Kobo account
-- Sync your library in Kobo Desktop App so that `Kobo.sqlite` is up to date
+- For Desktop App sync: [Kobo Desktop App](https://www.kobo.com/desktop) installed and signed in with your Kobo account
+- For custom SQLite sync: copy the Kobo SQLite database file from your device, such as `.kobo/KoboReader.sqlite`, to a stable local path
 
 ## Usage
 
-1. Open Command Palette (`Cmd/Ctrl + P`) and run **Kobo Note Sync**
-2. Or click the book icon in the left sidebar
+1. In plugin settings, choose a sync source: **Kobo Desktop App** or **Custom SQLite file**
+2. Confirm the database path for that source
+3. Open Command Palette (`Cmd/Ctrl + P`) and run **Kobo Note Sync**
+4. Or click the book icon in the left sidebar
 
 Highlights will be created as Markdown files in the configured output folder (default: `Kobo Note Sync/`).
 
@@ -54,7 +57,9 @@ This plugin includes `sql.js`, which is licensed under the MIT License. See [THI
 
 | Setting | Description |
 |---------|-------------|
-| **Kobo database path** | Path to `Kobo.sqlite`. Auto-detected based on your OS. |
+| **Sync source** | Choose Kobo Desktop App or a custom SQLite file |
+| **Kobo Desktop database path** | Path to `Kobo.sqlite`. Auto-detected based on your OS. |
+| **Custom database file path** | Path to a copied Kobo SQLite database, such as `.kobo/KoboReader.sqlite` |
 | **Output folder** | Folder in your vault for highlight notes |
 | **Note template** | Eta.js template for each book note |
 | **Highlight template** | Eta.js template for each highlight |
