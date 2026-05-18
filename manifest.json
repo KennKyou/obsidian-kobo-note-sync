@@ -1,7 +1,7 @@
 {
 	"id": "kobo-note-sync",
 	"name": "Kobo Note Sync",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"minAppVersion": "1.0.0",
 	"description": "Import highlights and annotations from your Kobo e-reader into your notes.",
 	"author": "KennKyou",
