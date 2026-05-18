@@ -39,7 +39,7 @@ Kobo 閱讀器 → 複製出的 KoboReader.sqlite → 本插件 → Obsidian 筆
 ## 使用方式
 
 1. 在插件設定中選擇同步來源：**Kobo Desktop App** 或 **自訂 SQLite 檔案**
-2. 確認該來源的資料庫路徑。在 macOS 的 **自訂 SQLite 檔案** 模式下，可以使用 **偵測 Kobo 閱讀器** 自動填入路徑。
+2. 確認該來源的資料庫路徑。在 macOS 或 Windows 的 **自訂 SQLite 檔案** 模式下，可以使用 **偵測 Kobo 閱讀器** 自動填入路徑。
 3. 開啟命令面板（`Cmd/Ctrl + P`）執行 **Kobo Note Sync**
 4. 或點擊左側工具列的書本圖示
 
@@ -60,7 +60,7 @@ Kobo 閱讀器 → 複製出的 KoboReader.sqlite → 本插件 → Obsidian 筆
 | **同步來源** | 選擇 Kobo Desktop App 或自訂 SQLite 檔案 |
 | **Kobo Desktop 資料庫路徑** | `Kobo.sqlite` 的路徑，會根據作業系統自動偵測 |
 | **自訂資料庫檔案路徑** | 自行複製出的 Kobo SQLite 資料庫，例如 `.kobo/KoboReader.sqlite` |
-| **偵測 Kobo 閱讀器** | 在 macOS 尋找 `/Volumes/*/.kobo/KoboReader.sqlite` 並填入自訂資料庫路徑 |
+| **偵測 Kobo 閱讀器** | 在 macOS 尋找 `/Volumes/*/.kobo/KoboReader.sqlite`，或在 Windows 尋找 `?:\.kobo\KoboReader.sqlite`，並填入自訂資料庫路徑 |
 | **輸出資料夾** | Vault 中儲存畫線筆記的資料夾 |
 | **筆記模板** | 每本書的 Eta.js 模板 |
 | **畫線模板** | 每條畫線的 Eta.js 模板 |

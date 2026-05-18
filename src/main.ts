@@ -145,7 +145,7 @@ const locales: Record<string, LocaleStrings> = {
 		customDbPath: "Custom database file path",
 		customDbPathDesc: "Path to a copied Kobo SQLite database, such as .kobo/KoboReader.sqlite from your device",
 		detectKoboReader: "Detect Kobo reader",
-		detectKoboReaderDesc: "Find a connected Kobo reader on this Mac and fill the custom database path.",
+		detectKoboReaderDesc: "Find a connected Kobo reader on this computer and fill the custom database path.",
 		detectFound: (path) => `Kobo Note Sync: Found Kobo database at ${path}`,
 		detectNotFound: "Kobo Note Sync: No connected Kobo reader database found.",
 		outputFolder: "Output folder",
@@ -172,7 +172,7 @@ const locales: Record<string, LocaleStrings> = {
 		customDbPath: "自訂資料庫檔案路徑",
 		customDbPathDesc: "自行複製出的 Kobo SQLite 資料庫，例如閱讀器中的 .kobo/KoboReader.sqlite",
 		detectKoboReader: "偵測 Kobo 閱讀器",
-		detectKoboReaderDesc: "尋找已連接到這台 Mac 的 Kobo 閱讀器，並填入自訂資料庫路徑。",
+		detectKoboReaderDesc: "尋找已連接到這台電腦的 Kobo 閱讀器，並填入自訂資料庫路徑。",
 		detectFound: (path) => `Kobo Note Sync：找到 Kobo 資料庫：${path}`,
 		detectNotFound: "Kobo Note Sync：找不到已連接的 Kobo 閱讀器資料庫。",
 		outputFolder: "輸出資料夾",
@@ -283,21 +283,33 @@ function getActiveDbPath(settings: KoboHighlighterSettings): string {
 }
 
 function detectKoboReaderDbPath(): string | null {
-	if (os.platform() !== "darwin") return null;
+	const platform = os.platform();
 
-	const volumesDir = "/Volumes";
-	if (!fs.existsSync(volumesDir)) return null;
+	if (platform === "darwin") {
+		const volumesDir = "/Volumes";
+		if (!fs.existsSync(volumesDir)) return null;
 
-	try {
-		const volumes = fs.readdirSync(volumesDir).sort((a, b) => a.localeCompare(b));
-		for (const volume of volumes) {
-			const candidate = path.join(volumesDir, volume, ".kobo", "KoboReader.sqlite");
+		try {
+			const volumes = fs.readdirSync(volumesDir).sort((a, b) => a.localeCompare(b));
+			for (const volume of volumes) {
+				const candidate = path.join(volumesDir, volume, ".kobo", "KoboReader.sqlite");
+				if (fs.existsSync(candidate)) {
+					return candidate;
+				}
+			}
+		} catch {
+			return null;
+		}
+	}
+
+	if (platform === "win32") {
+		for (let code = 65; code <= 90; code++) {
+			const drive = `${String.fromCharCode(code)}:\\`;
+			const candidate = path.join(drive, ".kobo", "KoboReader.sqlite");
 			if (fs.existsSync(candidate)) {
 				return candidate;
 			}
 		}
-	} catch {
-		return null;
 	}
 
 	return null;
