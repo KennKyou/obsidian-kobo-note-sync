@@ -115,6 +115,10 @@ type LocaleStrings = {
 	desktopDbPathDesc: string;
 	customDbPath: string;
 	customDbPathDesc: string;
+	detectKoboReader: string;
+	detectKoboReaderDesc: string;
+	detectFound: (path: string) => string;
+	detectNotFound: string;
 	outputFolder: string;
 	outputFolderDesc: string;
 	noteTemplate: string;
@@ -140,6 +144,10 @@ const locales: Record<string, LocaleStrings> = {
 		desktopDbPathDesc: "Path to Kobo.sqlite from Kobo Desktop App (supports ~ for home directory)",
 		customDbPath: "Custom database file path",
 		customDbPathDesc: "Path to a copied Kobo SQLite database, such as .kobo/KoboReader.sqlite from your device",
+		detectKoboReader: "Detect Kobo reader",
+		detectKoboReaderDesc: "Find a connected Kobo reader on this Mac and fill the custom database path.",
+		detectFound: (path) => `Kobo Note Sync: Found Kobo database at ${path}`,
+		detectNotFound: "Kobo Note Sync: No connected Kobo reader database found.",
 		outputFolder: "Output folder",
 		outputFolderDesc: "Folder in your vault to save highlight notes",
 		noteTemplate: "Note template",
@@ -163,6 +171,10 @@ const locales: Record<string, LocaleStrings> = {
 		desktopDbPathDesc: "Kobo Desktop App 的 Kobo.sqlite 路徑（支援 ~ 代表家目錄）",
 		customDbPath: "自訂資料庫檔案路徑",
 		customDbPathDesc: "自行複製出的 Kobo SQLite 資料庫，例如閱讀器中的 .kobo/KoboReader.sqlite",
+		detectKoboReader: "偵測 Kobo 閱讀器",
+		detectKoboReaderDesc: "尋找已連接到這台 Mac 的 Kobo 閱讀器，並填入自訂資料庫路徑。",
+		detectFound: (path) => `Kobo Note Sync：找到 Kobo 資料庫：${path}`,
+		detectNotFound: "Kobo Note Sync：找不到已連接的 Kobo 閱讀器資料庫。",
 		outputFolder: "輸出資料夾",
 		outputFolderDesc: "在 Vault 中儲存畫線筆記的資料夾",
 		noteTemplate: "筆記模板",
@@ -268,6 +280,27 @@ function numVal(v: unknown, fallback = 0): number {
 
 function getActiveDbPath(settings: KoboHighlighterSettings): string {
 	return settings.syncSource === "custom" ? settings.customDbPath : settings.desktopDbPath;
+}
+
+function detectKoboReaderDbPath(): string | null {
+	if (os.platform() !== "darwin") return null;
+
+	const volumesDir = "/Volumes";
+	if (!fs.existsSync(volumesDir)) return null;
+
+	try {
+		const volumes = fs.readdirSync(volumesDir).sort((a, b) => a.localeCompare(b));
+		for (const volume of volumes) {
+			const candidate = path.join(volumesDir, volume, ".kobo", "KoboReader.sqlite");
+			if (fs.existsSync(candidate)) {
+				return candidate;
+			}
+		}
+	} catch {
+		return null;
+	}
+
+	return null;
 }
 
 async function readKoboDb(dbPath: string): Promise<BookData[]> {
@@ -600,6 +633,26 @@ class KoboHighlighterSettingTab extends PluginSettingTab {
 						.onChange(async (value) => {
 							this.plugin.settings.customDbPath = value;
 							await this.plugin.saveSettings();
+						})
+				);
+
+			new Setting(containerEl)
+				.setName(t.detectKoboReader)
+				.setDesc(t.detectKoboReaderDesc)
+				.addButton((button) =>
+					button
+						.setButtonText(t.detectKoboReader)
+						.onClick(async () => {
+							const detectedPath = detectKoboReaderDbPath();
+							if (!detectedPath) {
+								new Notice(t.detectNotFound);
+								return;
+							}
+
+							this.plugin.settings.customDbPath = detectedPath;
+							await this.plugin.saveSettings();
+							new Notice(t.detectFound(detectedPath));
+							this.display();
 						})
 				);
 		}

@@ -39,7 +39,7 @@ The plugin can read the local `Kobo.sqlite` database created by the Kobo Desktop
 ## Usage
 
 1. In plugin settings, choose a sync source: **Kobo Desktop App** or **Custom SQLite file**
-2. Confirm the database path for that source
+2. Confirm the database path for that source. In **Custom SQLite file** mode on macOS, you can use **Detect Kobo reader** to fill the path automatically.
 3. Open Command Palette (`Cmd/Ctrl + P`) and run **Kobo Note Sync**
 4. Or click the book icon in the left sidebar
 
@@ -60,6 +60,7 @@ This plugin includes `sql.js`, which is licensed under the MIT License. See [THI
 | **Sync source** | Choose Kobo Desktop App or a custom SQLite file |
 | **Kobo Desktop database path** | Path to `Kobo.sqlite`. Auto-detected based on your OS. |
 | **Custom database file path** | Path to a copied Kobo SQLite database, such as `.kobo/KoboReader.sqlite` |
+| **Detect Kobo reader** | Finds `/Volumes/*/.kobo/KoboReader.sqlite` on macOS and fills the custom database path |
 | **Output folder** | Folder in your vault for highlight notes |
 | **Note template** | Eta.js template for each book note |
 | **Highlight template** | Eta.js template for each highlight |
