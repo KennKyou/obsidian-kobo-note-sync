@@ -8,7 +8,7 @@ An Obsidian plugin that imports highlights and annotations from your Kobo e-read
 
 - Import highlights and annotations from Kobo Desktop App's SQLite database or a custom Kobo SQLite file
 - Customizable note and highlight templates using [Eta.js](https://eta.js.org/) syntax
-- Append-only sync — existing highlights in Obsidian are preserved even if deleted on Kobo
+- Duplicate-free sync — highlights are tracked by Kobo ID, and existing highlights in Obsidian are preserved even if deleted on Kobo
 - Rich metadata support (23 book variables + 5 highlight variables)
 - Cross-platform: macOS and Windows
 - i18n: English and Traditional Chinese (follows Obsidian language setting)
@@ -44,6 +44,17 @@ The plugin can read the local `Kobo.sqlite` database created by the Kobo Desktop
 4. Or click the book icon in the left sidebar
 
 Highlights will be created as Markdown files in the configured output folder (default: `Kobo Note Sync/`).
+
+## How Sync Updates Notes
+
+Each highlight is tracked by its Kobo bookmark ID, so syncing again never duplicates highlights, whatever your templates look like.
+
+- The highlights the plugin manages sit between two hidden markers, `%% kobo-note-sync:start %%` and `%% kobo-note-sync:end %%`, and each highlight starts with a hidden `%% kobo-note-sync:id=… %%` line. These comments don't show in Reading view. Keep them in the note.
+- New highlights are added at the end of that block. A highlight you later annotate on Kobo is updated in place. Highlights deleted on Kobo stay in the note.
+- Anything you write outside the block is never changed. The frontmatter is refreshed from the note template on every sync.
+- Text inside the block is regenerated from the highlight template, so write your own notes outside it.
+- Notes created by version 1.0.2 or earlier are converted on the first sync: their existing content is kept as it is, and only highlights that aren't already in the note are added.
+- Values written into the frontmatter are escaped for double-quoted YAML, so titles that contain `"` keep the frontmatter valid.
 
 ## Privacy
 

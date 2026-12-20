@@ -8,7 +8,7 @@
 
 - 從 Kobo Desktop App 的 SQLite 資料庫，或自訂 Kobo SQLite 檔案匯入畫線與筆記
 - 使用 [Eta.js](https://eta.js.org/) 語法自訂筆記與畫線模板
-- 僅新增同步 — 即使在 Kobo 上刪除畫線，Obsidian 中的紀錄仍會保留
+- 不重複同步 — 以 Kobo ID 追蹤每條畫線，即使在 Kobo 上刪除畫線，Obsidian 中的紀錄仍會保留
 - 豐富的 metadata 支援（23 個書籍變數 + 5 個畫線變數）
 - 跨平台：macOS 與 Windows
 - 多語系：英文與繁體中文（自動跟隨 Obsidian 語言設定）
@@ -44,6 +44,17 @@ Kobo 閱讀器 → 複製出的 KoboReader.sqlite → 本插件 → Obsidian 筆
 4. 或點擊左側工具列的書本圖示
 
 畫線會以 Markdown 檔案儲存在設定的輸出資料夾中（預設：`Kobo Note Sync/`）。
+
+## 同步如何更新筆記
+
+每條畫線都以 Kobo 的書籤 ID 追蹤，所以不論模板怎麼寫，重複同步都不會產生重複的畫線。
+
+- 外掛管理的畫線放在兩個隱藏標記 `%% kobo-note-sync:start %%` 與 `%% kobo-note-sync:end %%` 之間，每條畫線前面還有一行隱藏的 `%% kobo-note-sync:id=… %%`。這些註解在閱讀模式下看不到，請保留在筆記中。
+- 新畫線會加在區塊最後。之後在 Kobo 上補的註記，會直接更新到原本那條畫線。在 Kobo 上刪除的畫線會留在筆記裡。
+- 區塊以外你自己寫的內容永遠不會被改動。frontmatter 則會在每次同步時依筆記模板重新產生。
+- 區塊內的文字會依畫線模板重新產生，個人筆記請寫在區塊外。
+- 1.0.2 以前版本產生的筆記，會在第一次同步時自動轉換：原有內容完整保留，只補上筆記中還沒有的畫線。
+- 寫入 frontmatter 的值會依雙引號 YAML 規則跳脫，書名含有 `"` 時 frontmatter 也不會壞掉。
 
 ## 隱私
 

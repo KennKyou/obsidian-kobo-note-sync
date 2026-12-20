@@ -1,10 +1,11 @@
-import { App, Notice, Plugin, PluginSettingTab, Setting, moment, normalizePath } from "obsidian";
+import { App, Notice, Plugin, PluginSettingTab, Setting, TFile, moment, normalizePath } from "obsidian";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import { Eta } from "eta";
 import initSqlJs from "sql.js";
 import sqlWasmBinary from "sql.js/dist/sql-wasm.wasm";
+import { escapeYamlString, mergeNote, splitFrontmatter } from "./note-merge";
 
 const eta = new Eta({ autoEscape: false, rmWhitespace: false, autoTrim: [false, false] });
 
@@ -13,6 +14,7 @@ const eta = new Eta({ autoEscape: false, rmWhitespace: false, autoTrim: [false, 
 // ---------------------------------------------------------------------------
 
 interface KoboHighlight {
+	id: string;
 	highlightText: string;
 	annotation: string;
 	dateCreated: string;
@@ -129,7 +131,7 @@ type LocaleStrings = {
 	highlightVarsTitle: string;
 	syncing: string;
 	noHighlights: string;
-	syncDone: (highlights: number, books: number) => string;
+	syncDone: (added: number, notes: number) => string;
 	error: (msg: string) => string;
 };
 
@@ -158,7 +160,7 @@ const locales: Record<string, LocaleStrings> = {
 		highlightVarsTitle: "Highlight template variables",
 		syncing: "Kobo Note Sync: Syncing...",
 		noHighlights: "Kobo Note Sync: No highlights found.",
-		syncDone: (h, b) => `Kobo Note Sync: Synced ${h} highlights from ${b} book(s).`,
+		syncDone: (added, notes) => `Kobo Note Sync: Added ${added} new highlight(s), updated ${notes} note(s).`,
 		error: (msg) => `Kobo Note Sync: Error — ${msg}`,
 	},
 	"zh-TW": {
@@ -185,7 +187,7 @@ const locales: Record<string, LocaleStrings> = {
 		highlightVarsTitle: "畫線模板可用變數",
 		syncing: "Kobo Note Sync：同步中…",
 		noHighlights: "Kobo Note Sync：未找到任何畫線。",
-		syncDone: (h, b) => `Kobo Note Sync：已同步 ${b} 本書的 ${h} 條畫線。`,
+		syncDone: (added, notes) => `Kobo Note Sync：新增 ${added} 條畫線，更新 ${notes} 篇筆記。`,
 		error: (msg) => `Kobo Note Sync：錯誤 — ${msg}`,
 	},
 };
@@ -331,8 +333,13 @@ async function readKoboDb(dbPath: string): Promise<BookData[]> {
 	const tmpPath = path.join(tmpDir, `kobo-highlighter-${Date.now()}.sqlite`);
 	fs.copyFileSync(resolvedPath, tmpPath);
 
-	const SQL = await initSqlJs({ wasmBinary: sqlWasmBinary });
-	const buffer = fs.readFileSync(tmpPath);
+	let buffer: Buffer;
+	try {
+		buffer = fs.readFileSync(tmpPath);
+	} finally {
+		try { fs.unlinkSync(tmpPath); } catch { /* ignore */ }
+	}
+	const SQL = await initSqlJs({ wasmBinary: sqlWasmBinary as unknown as ArrayBuffer });
 	const db = new SQL.Database(buffer);
 
 	try {
@@ -367,7 +374,7 @@ async function readKoboDb(dbPath: string): Promise<BookData[]> {
 			ORDER BY c.Title
 		`);
 
-		const metaRows: Record<string, any>[] = [];
+		const metaRows: Record<string, unknown>[] = [];
 		while (metaStmt.step()) {
 			const row = metaStmt.getAsObject();
 			metaRows.push(row);
@@ -379,6 +386,7 @@ async function readKoboDb(dbPath: string): Promise<BookData[]> {
 		// Query highlights with chapter info
 		const hlStmt = db.prepare(`
 			SELECT
+				b.BookmarkID,
 				b.VolumeID,
 				b.Text,
 				b.Annotation,
@@ -399,6 +407,7 @@ async function readKoboDb(dbPath: string): Promise<BookData[]> {
 				highlightMap.set(volumeId, []);
 			}
 			highlightMap.get(volumeId)!.push({
+				id: strVal(row.BookmarkID),
 				highlightText: strVal(row.Text),
 				annotation: strVal(row.Annotation),
 				dateCreated: parseDate(row.DateCreated),
@@ -448,7 +457,6 @@ async function readKoboDb(dbPath: string): Promise<BookData[]> {
 		return books;
 	} finally {
 		db.close();
-		try { fs.unlinkSync(tmpPath); } catch { /* ignore */ }
 	}
 }
 
@@ -458,6 +466,26 @@ async function readKoboDb(dbPath: string): Promise<BookData[]> {
 
 function sanitizeFilename(name: string): string {
 	return name.replace(/[\\/:*?"<>|]/g, "_").trim();
+}
+
+// ---------------------------------------------------------------------------
+// Note rendering
+// ---------------------------------------------------------------------------
+
+/**
+ * Renders the note template. String values used inside the template's
+ * frontmatter are escaped for double-quoted YAML, so a title such as
+ * `He said "Hi"` keeps the frontmatter valid.
+ */
+function renderNoteTemplate(template: string, vars: Record<string, unknown>): string {
+	const { frontmatter, body } = splitFrontmatter(template);
+	if (frontmatter === null) return eta.renderString(template, vars);
+
+	const yamlVars: Record<string, unknown> = {};
+	for (const [key, value] of Object.entries(vars)) {
+		yamlVars[key] = typeof value === "string" ? escapeYamlString(value) : value;
+	}
+	return eta.renderString(frontmatter, yamlVars) + eta.renderString(body, vars);
 }
 
 // ---------------------------------------------------------------------------
@@ -516,69 +544,47 @@ export default class KoboHighlighterPlugin extends Plugin {
 				await this.app.vault.createFolder(folder);
 			}
 
-			let totalHighlights = 0;
+			let added = 0;
+			let changed = 0;
 
 			for (const book of books) {
 				const filename = sanitizeFilename(book.meta.bookTitle) + ".md";
 				const filePath = normalizePath(`${folder}/${filename}`);
-				const existing = this.app.vault.getAbstractFileByPath(filePath);
+				const file = this.app.vault.getAbstractFileByPath(filePath);
+				const existing = file instanceof TFile ? await this.app.vault.read(file) : null;
 
-				// Read existing highlights to avoid duplicates
-				let existingHighlightTexts = new Set<string>();
-				let existingBody = "";
-				if (existing) {
-					const content = await this.app.vault.read(existing as any);
-					for (const line of content.split("\n")) {
-						if (line.startsWith("> ")) {
-							existingHighlightTexts.add(line.slice(2).trim());
-						}
-					}
-					const fmEnd = content.indexOf("---", content.indexOf("---") + 1);
-					if (fmEnd !== -1) {
-						existingBody = content.slice(fmEnd + 3).trim();
-					}
-				}
+				const highlights = book.highlights.map((h) => ({
+					id: h.id,
+					text: h.highlightText,
+					rendered: eta.renderString(this.settings.highlightTemplate, h),
+				}));
 
-				// Render only new highlights
-				const newHighlights = book.highlights.filter(
-					(h) => !existingHighlightTexts.has(h.highlightText.trim())
+				const result = mergeNote(
+					existing,
+					(region) => renderNoteTemplate(this.settings.noteTemplate, {
+						...book.meta,
+						highlightCount: book.highlights.length,
+						highlights: region,
+					}),
+					highlights,
 				);
+				added += result.added;
 
-				let newRendered = "";
-				if (newHighlights.length > 0) {
-					newRendered = newHighlights
-						.map((h) => eta.renderString(this.settings.highlightTemplate, h))
-						.join("\n");
-				}
-
-				// Combine: keep existing + append new
-				const combinedHighlights = existingBody
-					? existingBody + (newRendered ? "\n\n" + newRendered : "")
-					: book.highlights
-						.map((h) => eta.renderString(this.settings.highlightTemplate, h))
-						.join("\n");
-
-				const noteVars = {
-					...book.meta,
-					highlightCount: book.highlights.length,
-					highlights: combinedHighlights,
-				};
-
-				const noteContent = eta.renderString(this.settings.noteTemplate, noteVars);
-
-				if (existing) {
-					await this.app.vault.modify(existing as any, noteContent);
+				if (file instanceof TFile) {
+					if (result.content !== existing) {
+						await this.app.vault.modify(file, result.content);
+						changed++;
+					}
 				} else {
-					await this.app.vault.create(filePath, noteContent);
+					await this.app.vault.create(filePath, result.content);
+					changed++;
 				}
-
-				totalHighlights += book.highlights.length;
 			}
 
-			new Notice(t.syncDone(totalHighlights, books.length));
-		} catch (e: any) {
+			new Notice(t.syncDone(added, changed));
+		} catch (e) {
 			console.error("Kobo Note Sync error:", e);
-			new Notice(t.error(e.message));
+			new Notice(t.error(e instanceof Error ? e.message : String(e)));
 		}
 	}
 }
