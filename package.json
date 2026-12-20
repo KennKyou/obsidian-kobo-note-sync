@@ -1,6 +1,6 @@
 {
 	"name": "kobo-note-sync",
-	"version": "1.0.2",
+	"version": "1.1.0",
 	"description": "Import Kobo highlights and annotations into Obsidian notes",
 	"main": "main.js",
 	"scripts": {
