@@ -36,6 +36,7 @@ jobs:
           subject-path: |
             dist/main.js
             dist/manifest.json
+            dist/styles.css
 
       - name: Create release
         uses: softprops/action-gh-release@v2
@@ -43,3 +44,4 @@ jobs:
           files: |
             dist/main.js
             dist/manifest.json
+            dist/styles.css

@@ -1,0 +1,36 @@
+.kobo-note-sync-template-input {
+	width: 100%;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small);
+}
+
+.kobo-note-sync-vars {
+	margin-bottom: 1em;
+	font-size: var(--font-ui-small);
+}
+
+.kobo-note-sync-vars > summary {
+	cursor: pointer;
+	font-weight: var(--font-bold);
+	color: var(--text-muted);
+}
+
+.kobo-note-sync-vars table {
+	width: 100%;
+	border-collapse: collapse;
+	margin-top: 0.5em;
+}
+
+.kobo-note-sync-vars th {
+	text-align: left;
+}
+
+.kobo-note-sync-vars th,
+.kobo-note-sync-vars td {
+	padding: 3px 8px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.kobo-note-sync-vars code {
+	font-size: var(--font-ui-smaller);
+}
