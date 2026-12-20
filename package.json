@@ -6,17 +6,21 @@
 	"scripts": {
 		"build": "esbuild src/main.ts --bundle --outfile=dist/main.js --external:obsidian --external:electron --format=cjs --platform=node --target=es2020 --loader:.wasm=binary && npm run copy-assets",
 		"dev": "esbuild src/main.ts --bundle --outfile=dist/main.js --external:obsidian --external:electron --format=cjs --platform=node --target=es2020 --loader:.wasm=binary --watch",
-		"copy-assets": "cp manifest.json dist/",
-		"deploy": "npm run build && cp dist/main.js dist/manifest.json \"$OBSIDIAN_PLUGINS/kobo-note-sync/\"",
+		"copy-assets": "cp manifest.json styles.css dist/",
+		"deploy": "npm run build && cp dist/main.js dist/manifest.json dist/styles.css \"$OBSIDIAN_PLUGINS/kobo-note-sync/\"",
 		"typecheck": "tsc --noEmit",
-		"test": "esbuild test/note-merge.test.ts --bundle --platform=node --format=cjs --outfile=.test-build/note-merge.test.js && node --test .test-build/note-merge.test.js"
+		"test": "esbuild test/note-merge.test.ts --bundle --platform=node --format=cjs --outfile=.test-build/note-merge.test.js && node --test .test-build/note-merge.test.js",
+		"lint": "eslint ."
 	},
 	"devDependencies": {
 		"@types/node": "^20.0.0",
 		"@types/sql.js": "^1.16.1",
 		"esbuild": "^0.20.0",
-		"obsidian": "^1.5.0",
-		"typescript": "^5.4.0"
+		"eslint": "^9.39.5",
+		"eslint-plugin-obsidianmd": "^0.6.0",
+		"obsidian": "^1.16.0",
+		"typescript": "^5.4.0",
+		"typescript-eslint": "^8.76.0"
 	},
 	"dependencies": {
 		"eta": "^4.5.1",

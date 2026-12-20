@@ -26,7 +26,7 @@ The plugin can read the local `Kobo.sqlite` database created by the Kobo Desktop
 
 ### Manual Installation
 
-1. Download `main.js` and `manifest.json` from the [latest release](https://github.com/KennKyou/obsidian-kobo-note-sync/releases)
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/KennKyou/obsidian-kobo-note-sync/releases)
 2. Create a folder `kobo-note-sync` in your vault's `.obsidian/plugins/` directory
 3. Copy the downloaded files into that folder
 4. Restart Obsidian and enable the plugin in Settings → Community Plugins
@@ -40,7 +40,7 @@ The plugin can read the local `Kobo.sqlite` database created by the Kobo Desktop
 
 1. In plugin settings, choose a sync source: **Kobo Desktop App** or **Custom SQLite file**
 2. Confirm the database path for that source. In **Custom SQLite file** mode on macOS or Windows, you can use **Detect Kobo reader** to fill the path automatically.
-3. Open Command Palette (`Cmd/Ctrl + P`) and run **Kobo Note Sync**
+3. Open Command Palette (`Cmd/Ctrl + P`) and run **Kobo Note Sync: Sync highlights**
 4. Or click the book icon in the left sidebar
 
 Highlights will be created as Markdown files in the configured output folder (default: `Kobo Note Sync/`).
@@ -59,6 +59,15 @@ Each highlight is tracked by its Kobo bookmark ID, so syncing again never duplic
 ## Privacy
 
 This plugin reads the local Kobo SQLite database selected in settings and creates or updates notes in your Obsidian vault. It does not send your reading data to any external server.
+
+### Filesystem access
+
+Kobo keeps its database outside your vault, so the plugin uses Node.js file access (`fs`) for these reads only:
+
+- reading the Kobo SQLite file at the path you set, after copying it to a temporary file that is deleted right after reading
+- checking whether `.kobo/KoboReader.sqlite` exists on connected drives when you press **Detect Kobo reader**
+
+Notes are always written through Obsidian's vault API. The plugin never writes to the Kobo database or to any other file outside your vault, apart from that temporary copy.
 
 ## Third Party Notices
 

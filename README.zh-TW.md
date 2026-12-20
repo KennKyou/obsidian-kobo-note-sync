@@ -26,7 +26,7 @@ Kobo 閱讀器 → 複製出的 KoboReader.sqlite → 本插件 → Obsidian 筆
 
 ### 手動安裝
 
-1. 從 [最新版本](https://github.com/KennKyou/obsidian-kobo-note-sync/releases) 下載 `main.js` 和 `manifest.json`
+1. 從 [最新版本](https://github.com/KennKyou/obsidian-kobo-note-sync/releases) 下載 `main.js`、`manifest.json` 和 `styles.css`
 2. 在 Vault 的 `.obsidian/plugins/` 目錄下建立 `kobo-note-sync` 資料夾
 3. 將下載的檔案複製到該資料夾
 4. 重新啟動 Obsidian，在 設定 → 社群插件 中啟用
@@ -40,7 +40,7 @@ Kobo 閱讀器 → 複製出的 KoboReader.sqlite → 本插件 → Obsidian 筆
 
 1. 在插件設定中選擇同步來源：**Kobo Desktop App** 或 **自訂 SQLite 檔案**
 2. 確認該來源的資料庫路徑。在 macOS 或 Windows 的 **自訂 SQLite 檔案** 模式下，可以使用 **偵測 Kobo 閱讀器** 自動填入路徑。
-3. 開啟命令面板（`Cmd/Ctrl + P`）執行 **Kobo Note Sync**
+3. 開啟命令面板（`Cmd/Ctrl + P`）執行 **Kobo Note Sync: 同步畫線**
 4. 或點擊左側工具列的書本圖示
 
 畫線會以 Markdown 檔案儲存在設定的輸出資料夾中（預設：`Kobo Note Sync/`）。
@@ -59,6 +59,15 @@ Kobo 閱讀器 → 複製出的 KoboReader.sqlite → 本插件 → Obsidian 筆
 ## 隱私
 
 本插件會讀取你在設定中指定的本機 Kobo SQLite 資料庫，並在你的 Obsidian Vault 中建立或更新筆記。插件不會將你的閱讀資料傳送到任何外部伺服器。
+
+### 檔案系統存取
+
+Kobo 的資料庫存放在 Vault 以外的位置，因此插件只在以下情況使用 Node.js 的檔案存取（`fs`）：
+
+- 讀取你在設定中指定的 Kobo SQLite 檔案：先複製成暫存檔再讀取，讀完立即刪除
+- 按下 **偵測 Kobo 閱讀器** 時，檢查已連接的磁碟上是否有 `.kobo/KoboReader.sqlite`
+
+筆記一律透過 Obsidian 的 Vault API 寫入。除了上述暫存檔，插件不會寫入 Kobo 資料庫或 Vault 以外的任何檔案。
 
 ## 第三方授權聲明
 

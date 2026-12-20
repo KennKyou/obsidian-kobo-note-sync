@@ -66,6 +66,12 @@ interface KoboHighlighterSettings {
 	highlightTemplate: string;
 }
 
+/** Settings as stored in data.json, including keys from older versions. */
+type StoredSettings = Partial<KoboHighlighterSettings> & {
+	/** Renamed to desktopDbPath in 1.0.2. */
+	dbPath?: string;
+};
+
 const DEFAULT_NOTE_TEMPLATE = `---
 title: "<%= it.bookTitle %>"
 author: "<%= it.bookAuthor %>"
@@ -108,7 +114,8 @@ const DEFAULT_SETTINGS: KoboHighlighterSettings = {
 // ---------------------------------------------------------------------------
 
 type LocaleStrings = {
-	settingsTitle: string;
+	syncCommand: string;
+	templatesHeading: string;
 	syncSource: string;
 	syncSourceDesc: string;
 	desktopSource: string;
@@ -137,7 +144,8 @@ type LocaleStrings = {
 
 const locales: Record<string, LocaleStrings> = {
 	en: {
-		settingsTitle: "Kobo Note Sync Settings",
+		syncCommand: "Sync highlights",
+		templatesHeading: "Templates",
 		syncSource: "Sync source",
 		syncSourceDesc: "Choose whether to read from Kobo Desktop App or a SQLite database file you copied yourself.",
 		desktopSource: "Kobo Desktop App",
@@ -164,7 +172,8 @@ const locales: Record<string, LocaleStrings> = {
 		error: (msg) => `Kobo Note Sync: Error — ${msg}`,
 	},
 	"zh-TW": {
-		settingsTitle: "Kobo Note Sync 設定",
+		syncCommand: "同步畫線",
+		templatesHeading: "模板",
 		syncSource: "同步來源",
 		syncSourceDesc: "選擇要讀取 Kobo Desktop App，或是你自行複製出來的 SQLite 資料庫檔案。",
 		desktopSource: "Kobo Desktop App",
@@ -270,8 +279,9 @@ function parseDate(d: unknown): string {
 }
 
 function strVal(v: unknown): string {
-	if (v == null) return "";
-	return String(v);
+	if (typeof v === "string") return v;
+	if (typeof v === "number" || typeof v === "bigint" || typeof v === "boolean") return String(v);
+	return "";
 }
 
 function numVal(v: unknown, fallback = 0): number {
@@ -500,19 +510,19 @@ export default class KoboHighlighterPlugin extends Plugin {
 
 		this.addCommand({
 			id: "sync-kobo-highlights",
-			name: "Kobo Note Sync",
-			callback: () => this.syncHighlights(),
+			name: getLocale().syncCommand,
+			callback: () => void this.syncHighlights(),
 		});
 
 		this.addRibbonIcon("book-open", "Kobo Note Sync", () => {
-			this.syncHighlights();
+			void this.syncHighlights();
 		});
 
 		this.addSettingTab(new KoboHighlighterSettingTab(this.app, this));
 	}
 
 	async loadSettings() {
-		const loaded = await this.loadData();
+		const loaded = (await this.loadData()) as StoredSettings | null;
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
 
 		if (loaded?.dbPath && !loaded.desktopDbPath) {
@@ -607,8 +617,6 @@ class KoboHighlighterSettingTab extends PluginSettingTab {
 		const isZh = getLocaleKey() === "zh-TW";
 		containerEl.empty();
 
-		containerEl.createEl("h2", { text: t.settingsTitle });
-
 		// Sync source
 		new Setting(containerEl)
 			.setName(t.syncSource)
@@ -689,6 +697,8 @@ class KoboHighlighterSettingTab extends PluginSettingTab {
 					})
 			);
 
+		new Setting(containerEl).setName(t.templatesHeading).setHeading();
+
 		// Note template
 		new Setting(containerEl)
 			.setName(t.noteTemplate)
@@ -696,9 +706,7 @@ class KoboHighlighterSettingTab extends PluginSettingTab {
 			.addTextArea((text) => {
 				text.inputEl.rows = 12;
 				text.inputEl.cols = 50;
-				text.inputEl.style.width = "100%";
-				text.inputEl.style.fontFamily = "monospace";
-				text.inputEl.style.fontSize = "13px";
+				text.inputEl.addClass("kobo-note-sync-template-input");
 				text
 					.setPlaceholder(DEFAULT_NOTE_TEMPLATE)
 					.setValue(this.plugin.settings.noteTemplate)
@@ -718,9 +726,7 @@ class KoboHighlighterSettingTab extends PluginSettingTab {
 			.addTextArea((text) => {
 				text.inputEl.rows = 8;
 				text.inputEl.cols = 50;
-				text.inputEl.style.width = "100%";
-				text.inputEl.style.fontFamily = "monospace";
-				text.inputEl.style.fontSize = "13px";
+				text.inputEl.addClass("kobo-note-sync-template-input");
 				text
 					.setPlaceholder(DEFAULT_HIGHLIGHT_TEMPLATE)
 					.setValue(this.plugin.settings.highlightTemplate)
@@ -735,43 +741,20 @@ class KoboHighlighterSettingTab extends PluginSettingTab {
 	}
 
 	private renderVarTable(container: HTMLElement, title: string, vars: VarInfo[], isZh: boolean): void {
-		const details = container.createEl("details");
-		details.style.marginBottom = "1em";
-		details.style.fontSize = "13px";
-
-		const summary = details.createEl("summary");
-		summary.style.cursor = "pointer";
-		summary.style.fontWeight = "bold";
-		summary.style.color = "var(--text-muted)";
-		summary.setText(title);
+		const details = container.createEl("details", { cls: "kobo-note-sync-vars" });
+		details.createEl("summary", { text: title });
 
 		const table = details.createEl("table");
-		table.style.width = "100%";
-		table.style.borderCollapse = "collapse";
-		table.style.marginTop = "0.5em";
-
-		const thead = table.createEl("thead");
-		const headerRow = thead.createEl("tr");
+		const headerRow = table.createEl("thead").createEl("tr");
 		for (const h of [isZh ? "變數" : "Variable", isZh ? "說明" : "Description"]) {
-			const th = headerRow.createEl("th", { text: h });
-			th.style.textAlign = "left";
-			th.style.padding = "4px 8px";
-			th.style.borderBottom = "1px solid var(--background-modifier-border)";
+			headerRow.createEl("th", { text: h });
 		}
 
 		const tbody = table.createEl("tbody");
 		for (const v of vars) {
 			const row = tbody.createEl("tr");
-			const codeCell = row.createEl("td");
-			codeCell.style.padding = "3px 8px";
-			codeCell.style.borderBottom = "1px solid var(--background-modifier-border)";
-			const code = codeCell.createEl("code");
-			code.setText(`it.${v.name}`);
-			code.style.fontSize = "12px";
-
-			const descCell = row.createEl("td", { text: isZh ? v.zhTW : v.en });
-			descCell.style.padding = "3px 8px";
-			descCell.style.borderBottom = "1px solid var(--background-modifier-border)";
+			row.createEl("td").createEl("code", { text: `it.${v.name}` });
+			row.createEl("td", { text: isZh ? v.zhTW : v.en });
 		}
 	}
 }
